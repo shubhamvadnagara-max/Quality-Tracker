@@ -4152,7 +4152,7 @@ textarea { resize: vertical; min-height: 64px; width: 100%; }
   const renderAll = () => {
     renderFilters();
     const banner = $('status-banner');
-    if (state.privateView) { banner.hidden = false; banner.className = 'qt-banner'; banner.textContent = 'This tracker is private. Only its owner can open it.'; }
+    if (state.privateView) { banner.hidden = false; banner.className = 'qt-banner'; banner.textContent = 'This tracker is private. Only its owner can open it. If this is your tracker, sign in to Claude with the account that made it, then open the link again.'; }
     else if (state.locked) banner.hidden = true;
     else if (state.failed) { banner.hidden = false; banner.className = 'qt-banner is-bad'; banner.textContent = 'The reports could not be loaded here. Open this tracker in Claude to see and add reports.'; }
     else if (!state.loaded) { banner.hidden = false; banner.className = 'qt-banner'; banner.textContent = 'Loading reports\u2026'; }
@@ -4456,7 +4456,12 @@ textarea { resize: vertical; min-height: 64px; width: 100%; }
       try { state.canWrite = await user.can('data.write'); } catch (e) { state.canWrite = null; }
       try { state.isOwner = Boolean(await user.isOwner()); } catch (e) { state.isOwner = false; }
     }
-    if (!state.isOwner && !IS_SITE) { state.privateView = true; state.failed = true; state.loaded = true; document.documentElement.classList.add('qt-private'); renderAll(); return; }
+    if (!state.isOwner && !IS_SITE) {
+      let ownerData = false;
+      try { const probe = await db.doc('settings/website').get(); ownerData = Boolean(probe && probe.exists); } catch (e) { ownerData = false; }
+      if (ownerData) state.isOwner = true;
+      else { state.privateView = true; state.failed = true; state.loaded = true; document.documentElement.classList.add('qt-private'); renderAll(); return; }
+    }
     state.downloads = await c.use('downloads');
     const sampleFn = await c.use('sample');
     state.ai = sampleFn || null;
